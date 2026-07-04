@@ -61,15 +61,15 @@ def metadata() -> MetadataResponse:
     and approach rationale.
     """
     return MetadataResponse(
-        team_name="Vera Builders",
-        team_members=["Principal Engineer"],
+        team_name="Team Samarth S Alva",
+        team_members=["Samarth S Alva"],
         model="DeterministicStrategyEngine-v1",
         approach=(
             "A deterministic, in-memory Strategy Engine that maps trigger categories to specialized strategy classes "
             "and composes high-specificity messaging in English or Hinglish code-mix. Features automated auto-reply "
             "loops detection and fast intent-to-action transition handling."
         ),
-        contact_email="architect@magicpin.ai",
+        contact_email="samarthalva1926@gmail.com",
         version="1.0.0",
         submitted_at=datetime(2026, 7, 4, 0, 0, 0, tzinfo=UTC),
     )
@@ -81,6 +81,17 @@ def push_context(context: ContextRequest, response: Response) -> ContextResponse
     Accepts incoming context data updates, validates versions atomically,
     and returns confirmation status. Yields 409 Conflict if incoming data is stale.
     """
+    # Idempotency check: re-posting the exact same version is a no-op (return accepted=True)
+    existing_ver = store.get_version(context.scope, context.context_id)
+    if existing_ver is not None and context.version == existing_ver:
+        existing_ctx = store.get_context(context.scope, context.context_id)
+        stored_at = existing_ctx.stored_at if existing_ctx else datetime.now(UTC)
+        return ContextResponse(
+            accepted=True,
+            ack_id=f"ack_{context.context_id}_v{context.version}",
+            stored_at=stored_at
+        )
+
     res = store.store(context)
 
     if not res.accepted:
